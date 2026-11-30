@@ -52,11 +52,11 @@
       "guide_en": "1. Download the extra files (They are saved in the \"Downloads\" folder).\n2. Format the SD card.\n3. Unpack the archive to the root of the SD card.\n4. After successfully unpacking the archive, insert the SD card back into the device.\n5. Turn on the device while holding the \"<\" button and connect it to the PC.\n6. Perform the standard firmware installation procedure (click \"Download\", then \"Install\").\n7. Do not disconnect the device during flashing."
     },
     {
-      "name": "Flipper port for flux BETA(New Version)",
+      "name": "Flipper port for flux BETA (New Version)",
       "desc": "Новая бета-версия порта Flipper Zero для Flux (требуется SD-карта)",
       "desc_en": "New beta version of Flipper Zero port for Flux (SD card required)",
       "url": "https://github.com/Flux-developer42/Flux-firmware2.0/releases/download/Fluxe_Firmware/flipper_merged.bin",
-      "author": "FluxFlasher",
+      "author": "@FluxFlasher",
       "authorLink": "https://t.me/FluxFlasher",
       "extraFile": "https://github.com/Flux-developer42/Flux-firmware2.0/releases/download/Fluxe_Firmware/sdcard.zip",
       "guide": "1. Скачайте дополнительные файлы (Они сохраняются в папку \"Загрузки\").\n2. Отформатируйте SD-Карту.\n3. Распакуйте архив в корень SD-Карты.\n4. После успешной распаковки архива вставьте SD-Карту обратно в устройство.\n5. Включите устройство с зажатой клавишей \"<\" и подключите к ПК.\n6. Выполните стандартную процедуру установки прошивки (нажмите \"Скачать\", затем \"Установить\").\n7. Не отключайте устройство во время прошивки.",

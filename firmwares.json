@@ -41,7 +41,7 @@
       "guide_en": "1. Turn on the device while holding the \"<\" button.\n2. Connect the device to the PC.\n3. Select the firmware.\n4. After downloading the firmware, click \"Install\".\n5. Do not disconnect the device from the PC during the entire flashing process.\n6. If the installation is successful, disconnect the device from the PC."
     },
     {
-      "name": "Flipper port for flux",
+      "name": "Flipper port for flux (old version)",
       "desc": "Порт Flipper Zero для Flux (требуется SD-карта)",
       "desc_en": "Flipper Zero port for Flux (SD card required)",
       "url": "https://github.com/Flux-developer42/Flux-firmware2.0/releases/download/Fluxe_Firmware/FLUX_FLIPPER_PORT.bin",

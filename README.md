@@ -1,4 +1,4 @@
-# ⚡ Flux Flasher (v3.9.9 BETA)
+# ⚡ Flux Flasher (v3.9.91 BETA)
 
 **Flux Flasher** is a sleek desktop application for flashing ESP32-S3 and other devices. Built for those who value convenience, speed, and cyberpunk aesthetics.
 

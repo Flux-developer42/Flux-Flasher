@@ -93,7 +93,7 @@ We are working on a native mobile application for Android. It will allow you to 
 ## 📥 Установка
 
 1.  Скачайте последний установщик из раздела Releases.
-2.  Запустите FluxFlasher_Setup_v3.9.9_beta.exe.
+2.  Запустите FluxFlasher_Setup_v3.9.91_beta.exe.
 3.  Следуйте инструкциям установщика. Программа автоматически установит необходимые зависимости (Python, esptool).
 4.  Запустите Flux Flasher с рабочего стола.
 

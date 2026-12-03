@@ -370,7 +370,7 @@
 
     <div class="card" id="mainCard" style="display: none;">
         <!-- НАДПИСЬ БЕТА ВЕРСИИ В УГЛУ -->
-        <div class="beta-version">v3.9.9 BETA</div>
+        <div class="beta-version">v3.9.91 BETA</div>
 
         <div class="top-left-icon" id="btnBack" onclick="goBack()">&lt; BACK</div>
         <div class="settings-icon" onclick="toggleSettings()">[SET]</div>
@@ -420,7 +420,7 @@
 
             <div id="step-online" class="step-container" style="display:none; flex: 1; flex-direction: column; overflow: hidden;">
                 <div id="other-device-selector" style="display: none; margin-bottom: 15px;">
-                    <div class="status-text" style="margin-bottom: 15px; text-align: left; color: var(--text-secondary);">[ ВЫБЕРИТЕ ЧИП УСТРОЙСТВА ]</div>
+                    <div class="status-text" style="margin-bottom: 15px; text-align: left; color: var(--text-secondary);" id="chipSelectTitle">[ ВЫБЕРИТЕ ЧИП УСТРОЙСТВА ]</div>
                     <div class="custom-select-wrapper" id="otherSelectWrapper">
                         <div class="custom-select-trigger" id="otherSelectTrigger">
                             <span id="selectedOtherText">ESP32-S3</span>
@@ -483,7 +483,7 @@
         <div class="modal-content">
             <h2 id="guideTitle">ИНСТРУКЦИЯ</h2>
             <div class="guide-content" id="guideText"></div>
-            <button class="btn-flash-main" style="margin-top: 20px;" onclick="document.getElementById('guideModal').classList.remove('active')">ПОНЯТНО</button>
+            <button class="btn-flash-main" style="margin-top: 20px;" onclick="document.getElementById('guideModal').classList.remove('active')" id="btnCloseGuide">ПОНЯТНО</button>
         </div>
     </div>
 
@@ -510,8 +510,8 @@
             <h2 id="logTitle">СИСТЕМНЫЕ ЛОГИ</h2>
             <div class="log-viewer" id="logViewer">ЗАГРУЗКА ЛОГОВ...</div>
             <div style="display: flex; gap: 10px; margin-top: 15px;">
-                <button class="btn-flash-main" onclick="copyLogs()">КОПИРОВАТЬ</button>
-                <button class="btn-flash-main" onclick="document.getElementById('logModal').classList.remove('active')">ЗАКРЫТЬ</button>
+                <button class="btn-flash-main" onclick="copyLogs()" id="btnCopyLogs">КОПИРОВАТЬ</button>
+                <button class="btn-flash-main" onclick="document.getElementById('logModal').classList.remove('active')" id="btnCloseLogs">ЗАКРЫТЬ</button>
             </div>
         </div>
     </div>
@@ -557,6 +557,12 @@
         let isFlashing = false; 
         let lastKnownStatus = '';
         let selectedOtherChipId = 'esp32s3';
+        let currentServerPort = 8080; // Дефолтный порт для DOOM
+
+        // Получаем порт от main.js (исправление ошибки EADDRINUSE)
+        ipcRenderer.on('server-port', (e, port) => {
+            currentServerPort = port;
+        });
 
         // --- ЗВУКИ ИНТЕРФЕЙСА ---
         const hoverSound = document.getElementById('hoverSound');
@@ -564,7 +570,7 @@
         function playSound(audioElement) {
             if (!audioElement) return;
             audioElement.currentTime = 0;
-            audioElement.play().catch(e => console.log("Звук не проигран:", e));
+            audioElement.play().catch(e => console.log("Sound not played:", e));
         }
         document.addEventListener('mouseover', (e) => {
             const target = e.target.closest('button, .btn-square, .card-btn, .settings-icon, .secret-icon, .custom-select-trigger, .toggle-btn, .top-left-icon, .arrow-btn, .version-btn, .side-arrow');
@@ -734,7 +740,25 @@
                 score: "СЧЕТ:", highScore: "РЕКОРД:", author: "АВТОР:", btnAuthors: "АВТОРЫ",
                 authorsTitle: "АВТОРЫ", authThanks: "СПАСИБО!", btnChangeLang: "СМЕНИТЬ ЯЗЫК", langTitle: "ЯЗЫК", searchLang: "ПОИСК ЯЗЫКА...", futureLang: "В БУДУЩЕМ ЗДЕСЬ БУДУТ ДРУГИЕ ЯЗЫКИ",
                 dragText: "ВЫБЕРИТЕ ФАЙЛ С ПК, СКАЧАЙТЕ ОНЛАЙН ИЛИ ПЕРЕТАЩИТЕ ФАЙЛ СЮДА",
-                logTitle: "СИСТЕМНЫЕ ЛОГИ"
+                logTitle: "СИСТЕМНЫЕ ЛОГИ",
+                infoChip: "[ ВЫБЕРИТЕ ЧИП УСТРОЙСТВА ]",
+                btnCloseGuide: "ПОНЯТНО",
+                btnCopyLogs: "КОПИРОВАТЬ",
+                btnCloseLogs: "ЗАКРЫТЬ",
+                loadingLogs: "ЗАГРУЗКА ЛОГОВ...",
+                logsEmpty: "ЛОГИ ПУСТЫ.",
+                logsNotCreated: "ФАЙЛ ЛОГОВ ЕЩЕ НЕ СОЗДАН.",
+                logsError: "ОШИБКА ПРИ ЧТЕНИИ ЛОГОВ: ",
+                logsCopied: "ЛОГИ СКОПИРОВАНЫ В БУФЕР ОБМЕНА!",
+                logsCopyError: "НЕ УДАЛОСЬ СКОПИРОВАТЬ: ",
+                searchPlaceholder: "ПОИСК...",
+                noFirmwares: "ДЛЯ ЭТОГО УСТРОЙСТВА ПОКА НЕТ ПРОШИВОК.",
+                errorList: "ОШИБКА ЗАГРУЗКИ СПИСКА:",
+                errorAuthors: "ОШИБКА ЗАГРУЗКИ АВТОРОВ:",
+                authorsLoading: "ЗАГРУЗКА...",
+                connectDevice: "Подключите устройство к ПК с зажатой кнопкой <strong>&lt;</strong>.",
+                btnOpenLogs: "ПОСМОТРЕТЬ ЛОГИ",
+                loadingFirmwares: "ЗАГРУЗКА..."
             },
             en: {
                 title: "FLUX FLASHER", subtitle: "DEVICE FIRMWARE", fileNotSelected: "NO FIRMWARE SELECTED",
@@ -751,7 +775,25 @@
                 score: "SCORE:", highScore: "HIGH:", author: "AUTHOR:", btnAuthors: "AUTHORS",
                 authorsTitle: "AUTHORS", authThanks: "THANKS!", btnChangeLang: "CHANGE LANGUAGE", langTitle: "LANGUAGE", searchLang: "SEARCH LANGUAGE...", futureLang: "MORE LANGUAGES COMING SOON",
                 dragText: "SELECT A FILE FROM PC, DOWNLOAD ONLINE, OR DRAG & DROP FILE HERE",
-                logTitle: "SYSTEM LOGS"
+                logTitle: "SYSTEM LOGS",
+                infoChip: "[ SELECT DEVICE CHIP ]",
+                btnCloseGuide: "GOT IT",
+                btnCopyLogs: "COPY",
+                btnCloseLogs: "CLOSE",
+                loadingLogs: "LOADING LOGS...",
+                logsEmpty: "LOGS ARE EMPTY.",
+                logsNotCreated: "LOG FILE NOT CREATED YET.",
+                logsError: "ERROR READING LOGS: ",
+                logsCopied: "LOGS COPIED TO CLIPBOARD!",
+                logsCopyError: "FAILED TO COPY: ",
+                searchPlaceholder: "SEARCH...",
+                noFirmwares: "NO FIRMWARES FOR THIS DEVICE YET.",
+                errorList: "ERROR LOADING LIST:",
+                errorAuthors: "ERROR LOADING AUTHORS:",
+                authorsLoading: "LOADING...",
+                connectDevice: "Connect the device to the PC while holding the <strong>&lt;</strong> button.",
+                btnOpenLogs: "VIEW LOGS",
+                loadingFirmwares: "LOADING..."
             }
         };
 
@@ -769,7 +811,11 @@
             const video = document.getElementById('splashVideo');
             const mainCard = document.getElementById('mainCard');
 
+            let hasStarted = false;
             const startCheck = async () => {
+                if (hasStarted) return;
+                hasStarted = true;
+
                 splash.style.opacity = '0';
                 setTimeout(() => splash.style.display = 'none', 500);
                 mainCard.style.display = 'flex';
@@ -777,10 +823,15 @@
                 try {
                     const envStatus = await ipcRenderer.invoke('check-environment');
                     if (!envStatus.success) {
-                        console.error("Проверка окружения не пройдена:", envStatus.message);
+                        // Показываем понятную ошибку пользователю
+                        if (envStatus.errorType === 'NO_PYTHON') {
+                            alert("ВНИМАНИЕ!\n\nPython не установлен или не добавлен в PATH.\n\nПожалуйста, скачайте Python с сайта python.org, установите его и ОБЯЗАТЕЛЬНО поставьте галочку 'Add Python to PATH'.\n\nПосле установки перезапустите Flux Flasher.");
+                        } else if (envStatus.errorType === 'NO_ESPTOOL') {
+                            alert("ВНИМАНИЕ!\n\nНе удалось установить библиотеку esptool.\n\nПроверьте подключение к интернету и попробуйте перезапустить программу. Если не помогает, откройте командную строку и введите: pip install esptool");
+                        }
                     }
                 } catch (err) {
-                    console.error("Ошибка проверки окружения:", err);
+                    console.error("Environment check error:", err);
                 }
                 // Запускаем проверку портов при старте
                 await updatePorts();
@@ -790,7 +841,8 @@
 
             if (video) {
                 video.onended = startCheck;
-                setTimeout(startCheck, 9000);
+                // Защита: если видео не загрузилось или зависло, запускаем через 9 секунды
+                setTimeout(startCheck, 9000); 
             } else {
                 startCheck();
             }
@@ -799,7 +851,7 @@
         async function closeSettingsAndOpenLogs() {
             document.getElementById('settingsModal').classList.remove('active');
             const logViewer = document.getElementById('logViewer');
-            logViewer.innerText = "ЗАГРУЗКА...";
+            logViewer.innerText = translations[currentLang].loadingLogs;
             setTimeout(async () => {
                 document.getElementById('logModal').classList.add('active');
                 try {
@@ -808,13 +860,13 @@
                         const content = fs.readFileSync(logPath, 'utf-8');
                         const lines = content.split('\n');
                         const lastLines = lines.slice(-150).join('\n');
-                        logViewer.innerText = lastLines || "ЛОГИ ПУСТЫ.";
+                        logViewer.innerText = lastLines || translations[currentLang].logsEmpty;
                         logViewer.scrollTop = logViewer.scrollHeight;
                     } else {
-                        logViewer.innerText = "ФАЙЛ ЛОГОВ ЕЩЕ НЕ СОЗДАН.";
+                        logViewer.innerText = translations[currentLang].logsNotCreated;
                     }
                 } catch (err) {
-                    logViewer.innerText = "ОШИБКА ПРИ ЧТЕНИИ ЛОГОВ: " + err.message;
+                    logViewer.innerText = translations[currentLang].logsError + err.message;
                 }
             }, 300);
         }
@@ -822,9 +874,9 @@
         function copyLogs() {
             const text = document.getElementById('logViewer').innerText;
             navigator.clipboard.writeText(text).then(() => {
-                alert("ЛОГИ СКОПИРОВАНЫ В БУФЕР ОБМЕНА!");
+                alert(translations[currentLang].logsCopied);
             }).catch(err => {
-                alert("НЕ УДАЛОСЬ СКОПИРОВАТЬ: " + err);
+                alert(translations[currentLang].logsCopyError + err);
             });
         }
 
@@ -878,7 +930,7 @@
         async function closeSettingsAndOpenAuthors() {
             document.getElementById('settingsModal').classList.remove('active');
             const container = document.getElementById('authorsListContainer');
-            container.innerHTML = '<div style="text-align:center; padding: 20px;">ЗАГРУЗКА...</div>';
+            container.innerHTML = `<div style="text-align:center; padding: 20px;">${translations[currentLang].authorsLoading}</div>`;
             try {
                 const jsonUrl = "https://raw.githubusercontent.com/Flux-developer42/Flux-Flasher/main/authors.json";
                 const authorsList = await ipcRenderer.invoke('fetch-authors-list', jsonUrl);
@@ -910,7 +962,7 @@
                 });
             } catch (error) {
                 container.innerHTML = `<div style="text-align:center; color: var(--text-secondary); padding: 20px;">
-                    <strong>ОШИБКА ЗАГРУЗКИ АВТОРОВ:</strong><br>
+                    <strong>${translations[currentLang].errorAuthors}</strong><br>
                     <span style="font-size: 0.8rem;">${error.message}</span>
                 </div>`;
             }
@@ -960,7 +1012,7 @@
             const boomSound = document.getElementById('boomSound');
             if (boomSound) {
                 boomSound.currentTime = 0;
-                boomSound.play().catch(e => console.log("Звук не может быть проигран:", e));
+                boomSound.play().catch(e => console.log("Sound cannot be played:", e));
             }
             if (logoImg) {
                 let targetScale = 1 + (logoClickCount * 0.05);
@@ -995,7 +1047,8 @@
         function openDoom() {
             const modal = document.getElementById('doomModal');
             const iframe = document.getElementById('doomFrame');
-            iframe.src = "http://localhost:8080/index.html";
+            // Используем динамический порт, полученный от main.js
+            iframe.src = `http://localhost:${currentServerPort}/index.html`;
             modal.classList.add('active');
             setTimeout(() => {
                 iframe.focus();
@@ -1053,6 +1106,16 @@
             document.getElementById('go-high-text').innerText = t.highScore;
             document.getElementById('btn-reset-dino').innerText = t.btnRestartGame;
             document.getElementById('btn-close-dino').innerText = t.btnCloseGame;
+
+            // Перевод модалок (добавленные ID)
+            document.getElementById('btnCloseGuide').innerText = t.btnCloseGuide;
+            document.getElementById('btnCopyLogs').innerText = t.btnCopyLogs;
+            document.getElementById('btnCloseLogs').innerText = t.btnCloseLogs;
+            document.getElementById('btnOpenLogs').innerText = t.btnOpenLogs;
+
+            // Перевод заголовка "ВЫБЕРИТЕ ЧИП УСТРОЙСТВА" (добавлен ID)
+            const chipTitle = document.getElementById('chipSelectTitle');
+            if (chipTitle) chipTitle.innerText = t.infoChip;
             
             updateCustomSelectUI();
             updateCarousel(); // Обновляем подсказку при смене языка
@@ -1081,8 +1144,29 @@
 
         document.getElementById('customSelectTrigger').onclick = (e) => {
             e.stopPropagation();
-            document.getElementById('customSelectOptions').classList.toggle('open');
-            document.getElementById('customSelectTrigger').classList.toggle('active');
+            const trigger = document.getElementById('customSelectTrigger');
+            const options = document.getElementById('customSelectOptions');
+            
+            if (!options.classList.contains('open')) {
+                const rect = trigger.getBoundingClientRect();
+                const spaceBelow = window.innerHeight - rect.bottom;
+                
+                // Позиционируем строго под кнопкой
+                options.style.top = `${rect.bottom}px`;
+                options.style.left = `${rect.left}px`;
+                options.style.width = `${rect.width}px`;
+                
+                // Если места снизу мало (меньше 150px), открываем вверх
+                if (spaceBelow < 150) {
+                    options.style.top = `${rect.top - 150}px`; // Сдвигаем вверх
+                    options.style.maxHeight = `150px`;
+                } else {
+                    options.style.maxHeight = '250px'; // Стандартная высота
+                }
+            }
+            
+            options.classList.toggle('open');
+            trigger.classList.toggle('active');
         };
 
         window.onclick = () => {
@@ -1310,7 +1394,7 @@
             const t = translations[currentLang];
             
             if (loadedFirmwares.length === 0) {
-                list.innerHTML = `<div style="text-align:center; color: var(--text-muted); padding: 20px;">ДЛЯ ЭТОГО УСТРОЙСТВА ПОКА НЕТ ПРОШИВОК.</div>`;
+                list.innerHTML = `<div style="text-align:center; color: var(--text-muted); padding: 20px;">${t.noFirmwares}</div>`;
                 return;
             }
 
@@ -1328,7 +1412,6 @@
                 const displayDesc = (currentLang === 'en' && fw.desc_en) ? fw.desc_en : fw.desc;
                 
                 let linksHtml = `<a href="${fw.authorLink}" target="_blank" onclick="event.stopPropagation();">`;
-                // ПРОВЕРКА: Если ссылка ведет на телегу, рисуем [TG]. Иначе — [GH].
                 if (fw.authorLink && fw.authorLink.includes('t.me')) {
                     linksHtml += `[TG]</a>`;
                 } else {
@@ -1360,7 +1443,7 @@
 
         async function loadFirmwaresForDevice() {
             const list = document.getElementById('firmwareList');
-            list.innerHTML = '<div style="text-align:center; padding: 20px;">ЗАГРУЗКА...</div>';
+            list.innerHTML = `<div style="text-align:center; padding: 20px;">${translations[currentLang].loadingFirmwares}</div>`;
             
             if (devices[currentDeviceIndex].id === 'other') {
                 document.getElementById('other-device-selector').style.display = 'block';
@@ -1385,7 +1468,7 @@
                 renderFirmwareList();
             } catch (error) {
                 list.innerHTML = `<div style="text-align:center; color: var(--text-secondary); padding: 20px;">
-                    <strong>ОШИБКА ЗАГРУЗКИ СПИСКА:</strong><br>
+                    <strong>${translations[currentLang].errorList}</strong><br>
                     <span style="font-size: 0.8rem;">${error.message}</span>
                 </div>`;
             }

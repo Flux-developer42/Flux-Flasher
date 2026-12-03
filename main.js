@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('path');
 const { SerialPort } = require('serialport');
 const { spawn, exec } = require('child_process');
@@ -7,16 +7,16 @@ const fs = require('fs');
 const os = require('os');
 const http = require('http');
 
-// ОТКЛЮЧАЕМ АППАРАТНОЕ УСКОРЕНИЕ (ФИКС ВИДЕО)
 app.disableHardwareAcceleration();
 
 let mainWindow;
 let logStream;
 let logFilePath = '';
 let pythonCmd = 'python';
+let serverPort = 8080;
 
 // --- ЛОКАЛЬНЫЙ СЕРВЕР ---
-function startLocalServer() {
+function startLocalServer(callback) {
     const server = http.createServer((req, res) => {
         let reqUrl = req.url.split('?')[0];
         let cleanUrl = reqUrl.startsWith('/') ? reqUrl.substring(1) : reqUrl;
@@ -28,7 +28,6 @@ function startLocalServer() {
             return;
         }
         
-        // ИСПРАВЛЕНИЕ: Ищем игру в нескольких местах (в архиве, в resources, рядом с exe)
         let pathsToTry = [
             path.join(app.getAppPath(), 'game', cleanUrl),
             path.join(process.resourcesPath, 'game', cleanUrl),
@@ -38,7 +37,7 @@ function startLocalServer() {
         let filePath = pathsToTry.find(p => fs.existsSync(p));
 
         if (!filePath) {
-            console.error(`[СЕРВЕР] 404 Not Found: ${cleanUrl}`);
+            console.error(`[SERVER] 404 Not Found: ${cleanUrl}`);
             res.writeHead(404); res.end("Not Found"); return;
         }
 
@@ -55,14 +54,26 @@ function startLocalServer() {
             else if (ext === '.zip') mimeType = 'application/zip'; 
             else if (ext === '.mp3') mimeType = 'audio/mpeg'; 
             
-            res.writeHead(200, { 
-                'Content-Type': mimeType,
-                'Access-Control-Allow-Origin': '*' 
-            });
+            res.writeHead(200, { 'Content-Type': mimeType, 'Access-Control-Allow-Origin': '*' });
             res.end(data);
         });
     });
-    server.listen(8080, () => console.log('Локальный сервер запущен на http://localhost:8080'));
+
+    server.on('error', (err) => {
+        if (err.code === 'EADDRINUSE') {
+            logMessage(`Port ${serverPort} is busy, trying next port...`);
+            serverPort++;
+            server.listen(serverPort);
+        } else {
+            logMessage(`Server error: ${err.message}`);
+            callback();
+        }
+    });
+
+    server.listen(serverPort, () => {
+        logMessage(`Local server started on http://localhost:${serverPort}`);
+        callback();
+    });
 }
 
 // --- ЛОГИ ---
@@ -71,11 +82,9 @@ function initLogger() {
         logFilePath = path.join(app.getPath('userData'), 'debug.log');
         logStream = fs.createWriteStream(logFilePath, { flags: 'a' });
         logMessage(`\n\n=======================================================`);
-        logMessage(`--- ЗАПУСК ПРОГРАММЫ ${new Date().toLocaleString()} ---`);
-        logMessage(`Файл логов: ${logFilePath}`);
-    } catch (err) {
-        console.error("Не удалось создать файл логов:", err);
-    }
+        logMessage(`--- APP STARTED ${new Date().toLocaleString()} ---`);
+        logMessage(`Log file: ${logFilePath}`);
+    } catch (err) {}
 }
 
 function logMessage(msg) {
@@ -86,27 +95,19 @@ function logMessage(msg) {
 }
 
 function createWindow() {
-    // Путь к иконке (лежит в папке ico рядом с main.js)
     const iconPath = path.join(app.getAppPath(), 'ico', 'FluxFlasher.ico');
-
     mainWindow = new BrowserWindow({
-        width: 550,
-        height: 750,
-        resizable: true,
-        autoHideMenuBar: true,
-        title: "Flux Flasher 3.9.9 BETA",
-        icon: iconPath,
+        width: 550, height: 750, resizable: true, autoHideMenuBar: true,
+        title: "Flux Flasher", icon: iconPath,
         webPreferences: {
-            nodeIntegration: true,
-            contextIsolation: false,
-            devTools: true,
-            webSecurity: false,
-            allowRunningInsecureContent: true
+            nodeIntegration: true, contextIsolation: false, devTools: true,
+            webSecurity: false, allowRunningInsecureContent: true
         }
     });
-
     mainWindow.loadFile('flasher.html');
-
+    mainWindow.webContents.on('did-finish-load', () => {
+        mainWindow.webContents.send('server-port', serverPort);
+    });
     mainWindow.webContents.on('console-message', (event, level, message, line, sourceId) => {
         logMessage(`[UI] ${message}`);
     });
@@ -114,26 +115,13 @@ function createWindow() {
 
 app.whenReady().then(() => {
     initLogger();
-    startLocalServer();
-    createWindow();
+    startLocalServer(() => {
+        createWindow();
+    });
 });
 
-// --- УМНЫЙ ПОИСК PYTHON ---
+// --- УМНЫЙ ПОИСК PYTHON (ИГНОРИРУЕТ ЗАГЛУШКУ STORE) ---
 async function findPython() {
-    try {
-        await new Promise((resolve, reject) => {
-            exec('python --version', (error) => error ? reject(error) : resolve());
-        });
-        return 'python';
-    } catch (e) { /* Идем дальше */ }
-    
-    try {
-        await new Promise((resolve, reject) => {
-            exec('python3 --version', (error) => error ? reject(error) : resolve());
-        });
-        return 'python3';
-    } catch (e) { /* Идем дальше */ }
-
     const username = os.userInfo().username;
     const possiblePaths = [
         `C:\\Users\\${username}\\AppData\\Local\\Programs\\Python\\Python314\\python.exe`,
@@ -144,25 +132,75 @@ async function findPython() {
         `C:\\Program Files\\Python314\\python.exe`,
         `C:\\Program Files\\Python313\\python.exe`,
         `C:\\Program Files\\Python312\\python.exe`,
-        `C:\\Program Files\\Python311\\python.exe`
+        `C:\\Program Files\\Python311\\python.exe`,
+        `C:\\Program Files\\Python310\\python.exe`
     ];
+
+    // 1. Проверяем стандартные пути установки (самый надежный способ)
     for (const p of possiblePaths) {
         if (fs.existsSync(p)) {
             return p;
         }
     }
+
+    // 2. Проверяем PATH, но фильтруем Microsoft Store
     try {
         const whereResult = await new Promise((resolve, reject) => {
             exec('where python', (error, stdout) => error ? reject(error) : resolve(stdout));
         });
         if (whereResult) {
             const paths = whereResult.split('\n');
-            if (paths.length > 0 && paths[0].trim()) {
-                return paths[0].trim();
+            for (const p of paths) {
+                const cleanPath = p.trim();
+                if (cleanPath && !cleanPath.toLowerCase().includes('windowsapps')) {
+                    return cleanPath;
+                }
             }
         }
-    } catch (e) { /* Идем дальше */ }
+    } catch (e) { /* Next */ }
+
+    // 3. Проверяем команды python/python3 (но если они выдают заглушку, то это не поможет, поэтому возвращаем null)
     return null; 
+}
+
+async function checkEsptool() {
+    return new Promise((resolve) => {
+        exec(`"${pythonCmd}" -m esptool version`, (error) => resolve(!error));
+    });
+}
+
+function installEsptool() {
+    return new Promise((resolve) => {
+        logMessage(`Installing esptool via: "${pythonCmd}" -m pip install esptool`);
+        const child = spawn('cmd.exe', [
+            '/c', `"${pythonCmd}" -m pip install --upgrade esptool`
+        ], { stdio: 'ignore' });
+
+        let finished = false;
+        const timer = setTimeout(() => {
+            if (!finished) {
+                logMessage('esptool installation timed out.');
+                try { child.kill(); } catch (e) {}
+                resolve({ ok: false, reason: 'timeout' });
+            }
+        }, 300 * 1000);
+
+        child.on('close', (code) => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(timer);
+            logMessage(`esptool installation completed (code ${code}).`);
+            resolve({ ok: code === 0, reason: `code ${code}` });
+        });
+
+        child.on('error', (err) => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(timer);
+            logMessage(`esptool installation error: ${err.message}`);
+            resolve({ ok: false, reason: err.message });
+        });
+    });
 }
 
 // --- IPC ОБРАБОТЧИКИ ---
@@ -178,43 +216,45 @@ ipcMain.handle('get-ports', async () => {
 ipcMain.handle('get-log-path', () => logFilePath);
 
 ipcMain.handle('check-environment', async (event) => {
-    logMessage('Проверка окружения (Python + esptool)...');
+    logMessage('Environment check (Python + esptool)...');
     const foundPython = await findPython();
     
     if (!foundPython) {
-        logMessage('Python не найден!');
+        logMessage('Python not found!');
         return { 
             success: false, 
-            needRestart: false, 
-            message: 'Python не обнаружен! Установите Python с python.org и добавьте его в PATH.' 
+            errorType: 'NO_PYTHON',
+            message: 'Python не найден! Скачайте и установите Python с python.org (обязательно поставьте галочку "Add Python to PATH").' 
         };
     }
-    pythonCmd = foundPython; 
-    logMessage(`Python найден: ${pythonCmd}`);
     
-    const hasEsptool = await new Promise((resolve) => {
-        exec(`"${pythonCmd}" -m esptool version`, (error) => resolve(!error));
-    });
+    pythonCmd = foundPython; 
+    logMessage(`Python found: ${pythonCmd}`);
+    
+    let hasEsptool = await checkEsptool();
     
     if (!hasEsptool) {
-        logMessage('esptool не найден. Установка в фоне...');
-        event.sender.send('env-status', 'Установка библиотеки esptool...');
-        return new Promise((resolve) => {
-            const cmd = spawn('cmd.exe', [
-                '/c', `"${pythonCmd}" -m pip install esptool`
-            ], { stdio: 'ignore' });
-            
-            cmd.on('close', (code) => {
-                logMessage(`Установка esptool завершена (код ${code}).`);
-                setTimeout(() => {
-                    app.relaunch();
-                    app.exit(0);
-                }, 1000);
-            });
-        });
+        logMessage('esptool not found. Attempting installation...');
+        event.sender.send('env-status', 'Installing esptool library...');
+        
+        await installEsptool();
+        
+        hasEsptool = await checkEsptool();
+        
+        if (hasEsptool) {
+            logMessage('esptool installed successfully.');
+            return { success: true, message: 'esptool installed successfully!' };
+        } else {
+            logMessage('esptool still not available after installation attempt.');
+            return { 
+                success: false, 
+                errorType: 'NO_ESPTOOL',
+                message: 'Не удалось установить esptool. Проверьте интернет. Попробуйте вручную: pip install esptool' 
+            };
+        }
     }
-    logMessage('Окружение готово к работе!');
-    return { success: true, needRestart: false, message: 'Всё готово!' };
+    logMessage('Environment ready!');
+    return { success: true, message: 'All ready!' };
 });
 
 ipcMain.handle('fetch-firmware-list', async (event, url) => {
@@ -225,15 +265,15 @@ ipcMain.handle('fetch-firmware-list', async (event, url) => {
                     let data = '';
                     res.on('data', chunk => data += chunk);
                     res.on('end', () => {
-                        try { resolve(JSON.parse(data)); } catch(e) { reject(new Error('Ошибка JSON')); }
+                        try { resolve(JSON.parse(data)); } catch(e) { reject(new Error('JSON Error')); }
                     });
                 }).on('error', reject);
             }
-            if (response.statusCode !== 200) return reject(new Error(`Ошибка сервера: ${response.statusCode}`));
+            if (response.statusCode !== 200) return reject(new Error(`Server error: ${response.statusCode}`));
             let data = '';
             response.on('data', chunk => data += chunk);
             response.on('end', () => {
-                try { resolve(JSON.parse(data)); } catch(e) { reject(new Error('Ошибка JSON')); }
+                try { resolve(JSON.parse(data)); } catch(e) { reject(new Error('JSON Error')); }
             });
         }).on('error', reject);
     });
@@ -247,15 +287,15 @@ ipcMain.handle('fetch-authors-list', async (event, url) => {
                     let data = '';
                     res.on('data', chunk => data += chunk);
                     res.on('end', () => {
-                        try { resolve(JSON.parse(data)); } catch(e) { reject(new Error('Ошибка JSON')); }
+                        try { resolve(JSON.parse(data)); } catch(e) { reject(new Error('JSON Error')); }
                     });
                 }).on('error', reject);
             }
-            if (response.statusCode !== 200) return reject(new Error(`Ошибка сервера: ${response.statusCode}`));
+            if (response.statusCode !== 200) return reject(new Error(`Server error: ${response.statusCode}`));
             let data = '';
             response.on('data', chunk => data += chunk);
             response.on('end', () => {
-                try { resolve(JSON.parse(data)); } catch(e) { reject(new Error('Ошибка JSON')); }
+                try { resolve(JSON.parse(data)); } catch(e) { reject(new Error('JSON Error')); }
             });
         }).on('error', reject);
     });
@@ -264,11 +304,9 @@ ipcMain.handle('fetch-authors-list', async (event, url) => {
 ipcMain.handle('download-file', async (event, { url, isExtra = false, defaultName = 'firmware.bin' }) => {
     return new Promise((resolve, reject) => {
         let targetPath;
-        if (isExtra) {
-            targetPath = path.join(app.getPath('downloads'), defaultName);
-        } else {
-            targetPath = path.join(os.tmpdir(), `flux_firmware_${Date.now()}.bin`);
-        }
+        if (isExtra) targetPath = path.join(app.getPath('downloads'), defaultName);
+        else targetPath = path.join(os.tmpdir(), `flux_firmware_${Date.now()}.bin`);
+        
         const file = fs.createWriteStream(targetPath);
         
         https.get(url, (response) => {
@@ -282,7 +320,7 @@ ipcMain.handle('download-file', async (event, { url, isExtra = false, defaultNam
         });
         
         function handleResponse(response) {
-            if (response.statusCode !== 200) return reject(new Error(`Ошибка сервера: ${response.statusCode}`));
+            if (response.statusCode !== 200) return reject(new Error(`Server error: ${response.statusCode}`));
             const totalSize = parseInt(response.headers['content-length'], 10);
             let downloadedSize = 0;
             
@@ -298,12 +336,12 @@ ipcMain.handle('download-file', async (event, { url, isExtra = false, defaultNam
 });
 
 ipcMain.on('flash-device', (event, { port, filePath, chip, flashAddr }) => {
-    logMessage(`\n>>> НАЧАЛО ПРОШИВКИ <<<`);
-    logMessage(`Порт: ${port}, Файл: ${filePath}, Чип: ${chip || 'auto'}, Адрес: ${flashAddr || '0x0'}`);
-    logMessage(`Используем Python: ${pythonCmd}`);
+    logMessage(`\n>>> FLASHING STARTED <<<`);
+    logMessage(`Port: ${port}, File: ${filePath}, Chip: ${chip || 'auto'}, Addr: ${flashAddr || '0x0'}`);
+    logMessage(`Using Python: ${pythonCmd}`);
     
     if (!fs.existsSync(filePath)) {
-        return event.reply('flash-result', { ok: false, error: 'Файл не найден' });
+        return event.reply('flash-result', { ok: false, error: 'File not found' });
     }
     
     const args = [
@@ -311,14 +349,8 @@ ipcMain.on('flash-device', (event, { port, filePath, chip, flashAddr }) => {
         '--port', port,
         '--baud', '921600'
     ];
-    if (chip) {
-        args.push('--chip', chip);
-    }
-    args.push(
-        'write_flash', '-z',
-        flashAddr || '0x0', 
-        filePath 
-    );
+    if (chip) args.push('--chip', chip);
+    args.push('write_flash', '-z', flashAddr || '0x0', filePath);
     
     const child = spawn(`"${pythonCmd}"`, args, { shell: true }); 
     
@@ -344,24 +376,24 @@ ipcMain.on('flash-device', (event, { port, filePath, chip, flashAddr }) => {
     child.stderr.on('data', (data) => {
         const errText = data.toString();
         if (errText.includes('warning') || errText.includes('deprecated')) return;
-        logMessage(`[ESPTOOL ОШИБКА] ${errText.trim()}`);
+        logMessage(`[ESPTOOL ERROR] ${errText.trim()}`);
     });
     
     child.on('close', (code) => {
-        logMessage(`Процесс esptool завершен с кодом: ${code}`);
+        logMessage(`esptool process finished with code: ${code}`);
         if (code !== 0) {
             if (outputBuffer.includes('No serial data received') || outputBuffer.includes('Failed to connect')) {
                 event.reply('flash-result', { 
                     ok: false, 
-                    error: 'Плата не отвечает. Подключите её, зажав кнопку "<". Если не помогает — зажмите BOOT, нажмите RST, отпустите BOOT.' 
+                    error: 'Board is not responding. Connect it while holding the "<" button. If that does not help, hold BOOT, press RST, release BOOT.' 
                 });
             } else {
-                event.reply('flash-result', { ok: false, error: `Ошибка esptool (код ${code}).` });
+                event.reply('flash-result', { ok: false, error: `esptool error (code ${code}).` });
             }
         }
     });
     
     child.on('error', (err) => {
-        event.reply('flash-result', { ok: false, error: 'Не удалось запустить Python.' });
+        event.reply('flash-result', { ok: false, error: 'Failed to launch Python.' });
     });
 });

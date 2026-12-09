@@ -1,6 +1,16 @@
 {
   "flux": [
     {
+      "name": "Bruce 1.17",
+      "desc": "Стабильная версия прошивки Bruce (1.17)",
+      "desc_en": "Stable version of Bruce firmware (1.17)",
+      "url": "https://github.com/Flux-developer42/Flux-firmware2.0/releases/download/Fluxe_Firmware/FLUX-Bruce1.17.bin",
+      "author": "Official Port",
+      "authorLink":
+      "guide": "1. Включите устройство с зажатой клавишей \"<\".\n2. Подключите устройство к ПК.\n3. Выберите прошивку.\n4. После скачки прошивки нажмите на кнопку \"Установить\".\n5. Не отключайте устройство от ПК во время всего процесса прошивки.\n6. Если установка прошла успешно, отключайте устройство от ПК.",
+      "guide_en": "1. Turn on the device while holding the \"<\" button.\n2. Connect the device to the PC.\n3. Select the firmware.\n4. After downloading the firmware, click \"Install\".\n5. Do not disconnect the device from the PC during the entire flashing process.\n6. If the installation is successful, disconnect the device from the PC."
+    },
+    {
       "name": "Bruce 1.16",
       "desc": "Стабильная версия прошивки Bruce",
       "desc_en": "Stable version of Bruce firmware",
@@ -52,12 +62,12 @@
       "guide_en": "1. Download the extra files (They are saved in the \"Downloads\" folder).\n2. Format the SD card.\n3. Unpack the archive to the root of the SD card.\n4. After successfully unpacking the archive, insert the SD card back into the device.\n5. Turn on the device while holding the \"<\" button and connect it to the PC.\n6. Perform the standard firmware installation procedure (click \"Download\", then \"Install\").\n7. Do not disconnect the device during flashing."
     },
     {
-      "name": "Flipper port for flux BETA (New Version)",
+      "name": "Flipper port for flux (BETA)",
       "desc": "Новая бета-версия порта Flipper Zero для Flux (требуется SD-карта)",
       "desc_en": "New beta version of Flipper Zero port for Flux (SD card required)",
       "url": "https://github.com/Flux-developer42/Flux-firmware2.0/releases/download/Fluxe_Firmware/flipper_merged.bin",
-      "author": "@FluxFlasher",
-      "authorLink": "https://t.me/FluxFlasher",
+      "author": "@baza_dimentiya",
+      "authorLink": "https://t.me/BaZa_dimentiya",
       "extraFile": "https://github.com/Flux-developer42/Flux-firmware2.0/releases/download/Fluxe_Firmware/sdcard.zip",
       "guide": "1. Скачайте дополнительные файлы (Они сохраняются в папку \"Загрузки\").\n2. Отформатируйте SD-Карту.\n3. Распакуйте архив в корень SD-Карты.\n4. После успешной распаковки архива вставьте SD-Карту обратно в устройство.\n5. Включите устройство с зажатой клавишей \"<\" и подключите к ПК.\n6. Выполните стандартную процедуру установки прошивки (нажмите \"Скачать\", затем \"Установить\").\n7. Не отключайте устройство во время прошивки.",
       "guide_en": "1. Download the extra files (They are saved in the \"Downloads\" folder).\n2. Format the SD card.\n3. Unpack the archive to the root of the SD card.\n4. After successfully unpacking the archive, insert the SD card back into the device.\n5. Turn on the device while holding the \"<\" button and connect it to the PC.\n6. Perform the standard firmware installation procedure (click \"Download\", then \"Install\").\n7. Do not disconnect the device during flashing."
@@ -230,76 +240,4 @@
       "url": "https://github.com/Flux-developer42/Flux-firmware2.0/releases/download/Fluxe_Firmware/M5Nemo-v3.2.2-M5Cardputer.bin",
       "author": "bmorcelli",
       "authorLink": "https://github.com/bmorcelli/m5stick-nemo",
-      "guide": "1. Подключите устройство к ПК.\n2. Выберите прошивку.\n3. После скачки нажмите \"Установить\".\n4. Не отключайте устройство во время прошивки.",
-      "guide_en": "1. Connect the device to the PC.\n2. Select the firmware.\n3. After downloading, click \"Install\".\n4. Do not disconnect the device during flashing."
-    },
-    {
-      "name": "Marauder Cardputer",
-      "desc": "Прошивка Marauder для Cardputer Adv",
-      "desc_en": "Marauder firmware for Cardputer Adv",
-      "url": "https://github.com/Flux-developer42/Flux-firmware2.0/releases/download/Fluxe_Firmware/esp32-marauder-custom-ui-external-display.1-18-0.bin",
-      "author": "Marauder",
-      "authorLink": "https://github.com/justcallmekoko/ESP32Marauder",
-      "guide": "1. Подключите устройство к ПК.\n2. Выберите прошивку.\n3. После скачки нажмите \"Установить\".\n4. Не отключайте устройство во время прошивки.",
-      "guide_en": "1. Connect the device to the PC.\n2. Select the firmware.\n3. After downloading, click \"Install\".\n4. Do not disconnect the device during flashing."
-    }
-  ],
-  "esp32s3": [
-    {
-      "name": "Bruce for ESP32-S3",
-      "desc": "Прошивка Bruce для ESP32-S3 (DevKitC-1)",
-      "desc_en": "Bruce firmware for ESP32-S3 (DevKitC-1)",
-      "url": "https://github.com/Flux-developer42/Flux-firmware2.0/releases/download/Fluxe_Firmware/Bruce-esp32-s3-devkitc-1.1.bin",
-      "author": "Bruce",
-      "authorLink": "https://github.com/pr3y/Bruce",
-      "guide": "1. Подключите устройство по USB. Для входа в режим загрузки зажмите кнопку BOOT и нажмите RST.\n2. Выберите прошивку.\n3. После скачки нажмите \"Установить\".\n4. Не отключайте устройство во время прошивки.",
-      "guide_en": "1. Connect the device via USB. To enter boot mode, hold the BOOT button and press RST.\n2. Select the firmware.\n3. After downloading, click \"Install\".\n4. Do not disconnect the device during flashing."
-    }
-  ],
-  "esp32c5": [
-    {
-      "name": "Bruce for ESP32-C5",
-      "desc": "Прошивка Bruce для ESP32-C5",
-      "desc_en": "Bruce firmware for ESP32-C5",
-      "url": "https://github.com/Flux-developer42/Flux-firmware2.0/releases/download/Fluxe_Firmware/Bruce-esp32-c5.bin",
-      "author": "Bruce",
-      "authorLink": "https://github.com/pr3y/Bruce",
-      "guide": "1. Подключите устройство по USB. Для входа в режим загрузки зажмите кнопку BOOT и нажмите RST.\n2. Выберите прошивку.\n3. После скачки нажмите \"Установить\".\n4. Не отключайте устройство во время прошивки.",
-      "guide_en": "1. Connect the device via USB. To enter boot mode, hold the BOOT button and press RST.\n2. Select the firmware.\n3. After downloading, click \"Install\".\n4. Do not disconnect the device during flashing."
-    },
-    {
-      "name": "Bruce for ESP32-C5-TFT",
-      "desc": "Прошивка Bruce для ESP32-C5 (с TFT-экраном)",
-      "desc_en": "Bruce firmware for ESP32-C5 (with TFT display)",
-      "url": "https://github.com/Flux-developer42/Flux-firmware2.0/releases/download/Fluxe_Firmware/Bruce-esp32-c5-tft.bin",
-      "author": "Bruce",
-      "authorLink": "https://github.com/pr3y/Bruce",
-      "guide": "1. Подключите устройство по USB. Для входа в режим загрузки зажмите кнопку BOOT и нажмите RST.\n2. Выберите прошивку.\n3. После скачки нажмите \"Установить\".\n4. Не отключайте устройство во время прошивки.",
-      "guide_en": "1. Connect the device via USB. To enter boot mode, hold the BOOT button and press RST.\n2. Select the firmware.\n3. After downloading, click \"Install\".\n4. Do not disconnect the device during flashing."
-    }
-  ],
-  "flipper_oled": [
-    {
-      "name": "Flipper Oled Custom",
-      "desc": "Прошивка для Flipper Oled (ESP32-S3)",
-      "desc_en": "Firmware for Flipper Oled (ESP32-S3)",
-      "url": "https://github.com/Flux-developer42/Flux-firmware2.0/releases/download/Fluxe_Firmware/Flipper.Oled.bin",
-      "author": "Flipper",
-      "authorLink": "https://github.com",
-      "guide": "1. Подключите устройство по USB. Для входа в режим загрузки зажмите кнопку BOOT и нажмите RST.\n2. Выберите прошивку.\n3. После скачки нажмите \"Установить\".\n4. Не отключайте устройство во время прошивки.",
-      "guide_en": "1. Connect the device via USB. To enter boot mode, hold the BOOT button and press RST.\n2. Select the firmware.\n3. After downloading, click \"Install\".\n4. Do not disconnect the device during flashing."
-    }
-  ],
-  "madara_board": [
-    {
-      "name": "Madara Board OS",
-      "desc": "Прошивка для Madara-board",
-      "desc_en": "Firmware for Madara-board",
-      "url": "https://github.com/Flux-developer42/Flux-firmware2.0/releases/download/Fluxe_Firmware/MADARA-BOARD.bin",
-      "author": "Madara",
-      "authorLink": "https://github.com",
-      "guide": "1. Подключите устройство по USB. Для входа в режим загрузки зажмите кнопку BOOT и нажмите RST.\n2. Выберите прошивку.\n3. После скачки нажмите \"Установить\".\n4. Не отключайте устройство во время прошивки.",
-      "guide_en": "1. Connect the device via USB. To enter boot mode, hold the BOOT button and press RST.\n2. Select the firmware.\n3. After downloading, click \"Install\".\n4. Do not disconnect the device during flashing."
-    }
-  ]
-}
+      "guide": "1. Подключите устройство к ПК.\n2. Выберите прошивку.\
